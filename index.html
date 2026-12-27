@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Для тебя</title>
+<meta name="claude:search" content="Анимированная открытка-признание: кнопка с секретным сообщением, сердце из слов о любви на разных языках и распускающаяся роза из букв. Романтический сюрприз, который открывают по ссылке.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#0d0508;color:#f5e6ea;overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 28px;gap:14px;font-size:14px}
+#start p{margin:0;min-height:1.3em}
+button{font:inherit;font-weight:700;letter-spacing:.1em;color:#fff;background:#c4103c;border:0;padding:15px 22px;cursor:pointer;margin-top:10px}
+#again{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="start">
+<p id="l1" style="color:#ff4d73"></p>
+<p id="l2"></p>
+<p id="l3"><i></i></p>
+<button id="open">СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+</div>
+<button id="again">ЕЩЁ РАЗ</button>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d');
+let W,H,D;function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;g.setTransform(D,0,0,D,0,0);if(typeof layout=='function')layout()}
+
+function type(el,text,delay){setTimeout(()=>{let i=0;const t=setInterval(()=>{el.textContent=text.slice(0,++i);if(i>=text.length)clearInterval(t)},35)},delay)}
+type($('l1'),'[system] загружаю сердце...',200);
+type($('l2'),'[status] ГОТОВО ✓',1300);
+type($('l3'),'> Дина, это для тебя ❤',2100);
+
+const WORDS=['я тебя люблю','I love you','Je t’aime','Te amo','Ti amo','Ich liebe dich','사랑해','愛してる','我爱你','Seni seviyorum','Kocham cię','Σ’ αγαπώ','Eu te amo','Jag älskar dig','мин сине яратам'];
+let heart=[];
+const inHeart=(x,y)=>{const a=x*x+y*y-1;return a*a*a-x*x*y*y*y<0};
+function layout(){
+ heart=[];const S=Math.min(W*.42,H*.32),cx=W/2,cy=H*.46,fs=Math.max(8,S/17);
+ g.font=`700 ${fs}px sans-serif`;let n=0;
+ for(let y=cy-S*1.3;y<cy+S*1.1;y+=fs*1.35){
+  let x=cx-S*1.2+(n*13%29);
+  while(x<cx+S*1.2){
+   const w=WORDS[(n++*7)%WORDS.length],m=g.measureText(w).width,Y=-(y-cy)/S+.1;
+   if(inHeart((x-cx)/S,Y)&&inHeart((x+m-cx)/S,Y)&&inHeart((x+m/2-cx)/S,Y)){heart.push({w,x,y,fs,o:Math.random()});x+=m+fs*.6}else x+=fs*.5;
+  }
+ }
+}
+
+/* роза: каждый лепесток это сетка в 3D, дальние клетки рисуются первыми */
+const PETALS=[];
+[[3,.34,.10,.34],[3,.46,.24,.30],[4,.60,.42,.22],[5,.76,.66,.12],[5,.92,.92,.04],[6,1.06,1.22,0]].forEach(([k,len,tilt,lift],L)=>{
+ for(let i=0;i<k;i++)PETALS.push({phi:i/k*6.283+L*1.1,len,tilt,lift,span:6.283/k*.72});
+});
+const NU=8,NV=10,LETTERS='ЛЮБЛЮ';
+function rose(t,alpha){
+ const b=Math.min(1,t/5),e=b*b*(3-2*b),S=Math.min(W*.43,H*.3),yaw=t*.25,cells=[];
+ const tip=.95;
+ for(const p of PETALS){
+  const grid=[];
+  for(let a=0;a<=NU;a++){const row=[];for(let j=0;j<=NV;j++){
+   const u=a/NU,v=j/NV*2-1;
+   const reach=u*(1-.22*v*v*u*u);
+   const th=p.tilt*(.35+.65*e),s=reach*p.len;
+   const curl=u>.7?(u-.7)**2*e*p.tilt:0;
+   const r=.05+s*Math.sin(th*(.6+.6*u))+curl*.5;
+   const h=p.lift*e*.3+s*Math.cos(th*.8)-curl*.7;
+   const an=p.phi+yaw+v*p.span*Math.pow(Math.sin(Math.PI*(u*.6+.2)),.7);
+   const x=Math.cos(an)*r,z=Math.sin(an)*r;
+   row.push([W/2+x*S,H*.47-(h*.55+z*-.83+ -.2)*S,h*.83+z*.55]);
+  }grid.push(row)}
+  for(let a=0;a<NU;a++)for(let j=0;j<NV;j++){
+   const q=[grid[a][j],grid[a+1][j],grid[a+1][j+1],grid[a][j+1]];
+   cells.push({q,z:(q[0][2]+q[2][2])/2,u:(a+.5)/NU,j,a,v:(j+.5)/NV*2-1});
+  }
+ }
+ cells.sort((x,y)=>x.z-y.z);
+ g.globalAlpha=alpha;g.font=`700 ${Math.max(6,S/21)}px monospace`;g.textAlign='center';g.textBaseline='middle';
+ for(const c of cells){
+  const l=14+30*c.u*c.u+c.z*9-Math.abs(c.v)*5;
+  g.beginPath();c.q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+  g.fillStyle=g.strokeStyle=`hsl(345 82% ${Math.max(9,l)}%)`;g.lineWidth=.8;g.fill();g.stroke();
+  const x=(c.q[0][0]+c.q[2][0])/2,y=(c.q[0][1]+c.q[2][1])/2;
+  g.fillStyle=`hsl(348 90% ${Math.min(82,l+22)}%)`;g.fillText(LETTERS[(c.a+c.j)%5],x,y);
+  if(c.a==NU-1){g.beginPath();g.moveTo(c.q[1][0],c.q[1][1]);g.lineTo(c.q[2][0],c.q[2][1]);g.strokeStyle='#ff8aa5';g.lineWidth=1.6;g.stroke()}
+ }
+ g.globalAlpha=1;g.textAlign='left';g.textBaseline='alphabetic';
+}
+const petals=Array.from({length:30},()=>({x:Math.random(),y:Math.random(),s:2+Math.random()*4,v:.02+Math.random()*.04}));
+let t0=null;
+function frame(now){
+ requestAnimationFrame(frame);
+ g.fillStyle='#0d0508';g.fillRect(0,0,W,H);
+ if(t0===null)return;
+ const t=(now-t0)/1000;
+ g.fillStyle='rgba(220,50,90,.45)';
+ for(const p of petals){const y=(p.y+t*p.v)%1;g.beginPath();g.ellipse((p.x+Math.sin(t+p.y*9)*.02)*W,y*H,p.s,p.s*.6,t+p.x*6,0,7);g.fill()}
+ g.textAlign='left';
+ if(t<9){
+  const fade=t>8?9-t:1;
+  for(const h of heart){const k=Math.max(0,Math.min(1,(t-h.o*4)*2));
+   g.globalAlpha=k*fade;g.font=`700 ${h.fs}px sans-serif`;
+   g.fillStyle=Math.sin(t*2+h.o*30)>.93?'#fff':'#ff2850';g.fillText(h.w,h.x,h.y)}
+  g.globalAlpha=1;
+ }else{
+  rose(t-9,Math.min(1,t-9));
+  g.textAlign='center';g.fillStyle='#f5e6ea';
+  g.font=`18px sans-serif`;g.fillText('для тебя, Дина:',W/2,H*.1);
+  if(t>15){g.globalAlpha=Math.min(1,(t-15)/1.5);g.font=`700 ${Math.min(30,W*.075)}px sans-serif`;g.fillText('Дина, я тебя люблю ❤',W/2,H*.82);g.globalAlpha=1;$('again').style.display='block'}
+ }
+}
+$('open').onclick=()=>{$('start').style.display='none';t0=performance.now()};
+$('again').onclick=()=>{$('again').style.display='none';t0=performance.now()};
+addEventListener('resize',size);size();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
